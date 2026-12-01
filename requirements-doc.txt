@@ -4,6 +4,7 @@ mkdocs-material[imaging]
 mkdocs-mermaid2-plugin
 mkdocs-section-index
 mkdocstrings[python]
+pymdown-extensions<12.2; python_version < "3.11"
 mkdocs-git-committers-plugin-2
 mkdocs-git-revision-date-localized-plugin
 mkdocs-redirects
