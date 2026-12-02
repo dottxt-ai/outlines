@@ -1177,6 +1177,13 @@ def test_e2e_list_literal_special_characters():
     assert not _re.fullmatch(pattern, "[hello world]")
 
 
+def test_e2e_list_literal_escapes_json_string():
+    term = python_types_to_terms(list[Literal['a"b', r"c\nd", "café"]])
+    assert term.matches(r'["a\"b", "c\\nd", "café"]')
+    assert not term.matches('["a"b"]')
+    assert not term.matches(r'["c\nd"]')
+
+
 def test_e2e_dict_literal_key_and_enum_value():
     """Dict with Literal keys and Enum values: both quoted."""
 
