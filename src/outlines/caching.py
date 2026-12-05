@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import contextvars
 import functools
 import os
 import tempfile
@@ -12,6 +13,13 @@ from diskcache import Cache, Disk
 from diskcache.core import ENOVAL, UNKNOWN, args_to_key, full_name
 
 _caching_enabled = True
+_cache_disabled_in_context: contextvars.ContextVar[bool] = (
+    contextvars.ContextVar("_cache_disabled_in_context", default=False)
+)
+
+
+def _is_caching_enabled() -> bool:
+    return _caching_enabled and not _cache_disabled_in_context.get()
 
 
 class CloudpickleDisk(Disk): # pragma: no cover
@@ -113,7 +121,7 @@ def cache(expire: Optional[float] = None, typed=False, ignore=()):
         if asyncio.iscoroutinefunction(cached_function):  # pragma: no cover
 
             async def wrapper(*args, **kwargs):
-                if not _caching_enabled:
+                if not _is_caching_enabled():
                     return await cached_function(*args, **kwargs)
 
                 cache_key = wrapper.__cache_key__(*args, **kwargs)
@@ -128,7 +136,7 @@ def cache(expire: Optional[float] = None, typed=False, ignore=()):
         else:
 
             def wrapper(*args, **kwargs):
-                if not _caching_enabled:
+                if not _is_caching_enabled():
                     return cached_function(*args, **kwargs)
 
                 cache_key = wrapper.__cache_key__(*args, **kwargs)
@@ -185,11 +193,20 @@ def clear_cache():
 
 @contextlib.contextmanager
 def cache_disabled():
-    # outlines.caching._caching_enabled
-    global _caching_enabled
-    original_state = _caching_enabled
-    _caching_enabled = False
+    """Temporarily disable the cache within the current execution context.
+
+    The disabled state is scoped to the active thread and `asyncio` task
+    context via a `contextvars.ContextVar`. Tasks created inside the block
+    (such as with `asyncio.create_task`) and calls dispatched with
+    `asyncio.to_thread` inherit the disabled state, whereas plain
+    `ThreadPoolExecutor` or `loop.run_in_executor` workers run in their own
+    context unless given a `contextvars.copy_context()` wrapper.
+
+    The context manager must be entered and exited in the same context;
+    exiting from a different context raises `ValueError`.
+    """
+    token = _cache_disabled_in_context.set(True)
     try:
         yield
     finally:
-        _caching_enabled = original_state
+        _cache_disabled_in_context.reset(token)
