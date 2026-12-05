@@ -193,6 +193,18 @@ def clear_cache():
 
 @contextlib.contextmanager
 def cache_disabled():
+    """Temporarily disable the cache within the current execution context.
+
+    The disabled state is scoped to the active thread and `asyncio` task
+    context via a `contextvars.ContextVar`. Tasks created inside the block
+    (such as with `asyncio.create_task`) and calls dispatched with
+    `asyncio.to_thread` inherit the disabled state, whereas plain
+    `ThreadPoolExecutor` or `loop.run_in_executor` workers run in their own
+    context unless given a `contextvars.copy_context()` wrapper.
+
+    The context manager must be entered and exited in the same context;
+    exiting from a different context raises `ValueError`.
+    """
     token = _cache_disabled_in_context.set(True)
     try:
         yield

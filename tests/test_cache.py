@@ -1,7 +1,9 @@
 import asyncio
+import contextvars
 import os
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from importlib import reload
 
 import diskcache
@@ -311,6 +313,48 @@ def test_cache_disabled_preserves_global_disable_cache(test_cache):
 
     assert fn(1) == 1
     assert calls == 2
+
+
+@pytest.mark.asyncio
+async def test_cache_disabled_thread_and_executor_context(test_cache):
+    """Pin thread and executor context inheritance for cache_disabled."""
+
+    from outlines.caching import cache_disabled
+
+    calls = 0
+
+    @test_cache
+    def fn(x):
+        nonlocal calls
+        calls += 1
+        return x
+
+    # Warm the cache
+    assert fn(1) == 1
+    assert calls == 1
+
+    loop = asyncio.get_running_loop()
+    with cache_disabled():
+        # Plain executor workers start with their own context and still hit the cache
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            assert executor.submit(fn, 1).result() == 1
+            assert calls == 1
+
+            # Explicitly copying the context propagates cache_disabled to the worker
+            ctx = contextvars.copy_context()
+            assert executor.submit(ctx.run, fn, 1).result() == 1
+            assert calls == 2
+
+        assert await loop.run_in_executor(None, fn, 1) == 1
+        assert calls == 2
+
+        # asyncio.to_thread copies the current context automatically
+        assert await asyncio.to_thread(fn, 1) == 1
+        assert calls == 3
+
+    # Cache remains enabled after exiting the block
+    assert fn(1) == 1
+    assert calls == 3
 
 
 @pytest.fixture
