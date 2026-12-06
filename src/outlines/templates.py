@@ -307,6 +307,14 @@ def parse_pydantic_schema(raw_schema, definitions):
 
     """
     if "properties" not in raw_schema:
+        if "enum" in raw_schema:
+            # The `description` of an Enum definition is the class docstring,
+            # not a field description: render the allowed values instead.
+            raw_schema = {
+                key: value
+                for key, value in raw_schema.items()
+                if key != "description"
+            }
         return parse_pydantic_schema_value(
             raw_schema.get("title", "value"), raw_schema, definitions
         )

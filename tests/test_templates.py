@@ -74,6 +74,19 @@ class PydanticUnionClass(BaseModel):
     equipment: Union[Armor, Weapon]
 
 
+class Shield(str, Enum):
+    """Shields a character can carry."""
+
+    wood = "wood"
+    iron = "iron"
+
+
+class PydanticDocumentedEnumClass(BaseModel):
+    shield: Shield
+    spare: Optional[Shield] = None
+    offhand: Shield = Field(description="the shield in the off hand")
+
+
 def test_vision_initialization():
     # Create a simple image for testing
     image = PILImage.new("RGB", (10, 10), color="red")
@@ -430,6 +443,16 @@ def test_get_schema():
     assert (
         pydantic_union_schema_output
         == '{\n  "name": "<name>",\n  "equipment": "<equipment>"\n}'
+    )
+
+    # An Enum docstring ends up as the `description` of its definition. It
+    # describes the type, not the field, so the values are still rendered. A
+    # field-level description keeps taking precedence.
+    pydantic_documented_enum_schema_output = get_schema(PydanticDocumentedEnumClass)
+    assert pydantic_documented_enum_schema_output == (
+        '{\n  "shield": "<wood | iron>",'
+        '\n  "spare": "<wood | iron>",'
+        '\n  "offhand": "the shield in the off hand"\n}'
     )
 
 
