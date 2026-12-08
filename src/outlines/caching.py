@@ -2,6 +2,7 @@
 
 import asyncio
 import contextlib
+import contextvars
 import functools
 import os
 import tempfile
@@ -12,6 +13,14 @@ from diskcache import Cache, Disk
 from diskcache.core import ENOVAL, UNKNOWN, args_to_key, full_name
 
 _caching_enabled = True
+
+# Per-task flag for the cache_disabled() context manager.  Using a ContextVar
+# means that mutating the flag inside one asyncio task does not affect
+# concurrently running tasks — each task starts with an independent copy of
+# the context.
+_context_caching_disabled: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    "_context_caching_disabled", default=False
+)
 
 
 class CloudpickleDisk(Disk): # pragma: no cover
@@ -113,7 +122,7 @@ def cache(expire: Optional[float] = None, typed=False, ignore=()):
         if asyncio.iscoroutinefunction(cached_function):  # pragma: no cover
 
             async def wrapper(*args, **kwargs):
-                if not _caching_enabled:
+                if not _caching_enabled or _context_caching_disabled.get():
                     return await cached_function(*args, **kwargs)
 
                 cache_key = wrapper.__cache_key__(*args, **kwargs)
@@ -128,7 +137,7 @@ def cache(expire: Optional[float] = None, typed=False, ignore=()):
         else:
 
             def wrapper(*args, **kwargs):
-                if not _caching_enabled:
+                if not _caching_enabled or _context_caching_disabled.get():
                     return cached_function(*args, **kwargs)
 
                 cache_key = wrapper.__cache_key__(*args, **kwargs)
@@ -185,11 +194,16 @@ def clear_cache():
 
 @contextlib.contextmanager
 def cache_disabled():
-    # outlines.caching._caching_enabled
-    global _caching_enabled
-    original_state = _caching_enabled
-    _caching_enabled = False
+    """Temporarily disable the cache within a block.
+
+    Unlike `disable_cache`, which permanently disables the cache for the
+    entire session, this context manager disables the cache only for the
+    duration of the ``with`` block.  It is safe to use inside asyncio tasks:
+    each task has its own copy of the flag, so entering this context in one
+    task does not affect the cache behaviour of concurrently running tasks.
+    """
+    token = _context_caching_disabled.set(True)
     try:
         yield
     finally:
-        _caching_enabled = original_state
+        _context_caching_disabled.reset(token)
