@@ -545,6 +545,51 @@ def test_json_schema_equality_includes_whitespace_pattern():
     assert JsonSchema(schema) != JsonSchema(schema, whitespace_pattern=r"[ ]?")
 
 
+def test_json_schema_hashable():
+    """JsonSchema instances must be hashable so they can be used in sets/dicts."""
+    schema = {"type": "string"}
+    js1 = JsonSchema(schema)
+    js2 = JsonSchema(schema)
+
+    # Equal instances must hash equally
+    assert hash(js1) == hash(js2)
+
+    # Key-order-invariant: {"a": 1, "b": 2} and {"b": 2, "a": 1}
+    js_a = JsonSchema({"type": "string", "minLength": 1})
+    js_b = JsonSchema({"minLength": 1, "type": "string"})
+    assert js_a == js_b
+    assert hash(js_a) == hash(js_b)
+
+    # Different whitespace_pattern ⇒ different hash
+    js_ws = JsonSchema(schema, whitespace_pattern=r"[ ]?")
+    assert hash(js1) != hash(js_ws)
+
+    # Usable in a set
+    assert len({js1, js2}) == 1
+
+    # Usable as dict key
+    d = {js1: "value"}
+    assert d[js2] == "value"
+
+
+def test_cfg_hashable():
+    """CFG instances must be hashable so they can be used in sets/dicts."""
+    cfg1 = CFG("root ::= [0-9]+")
+    cfg2 = CFG("root ::= [0-9]+")
+    cfg3 = CFG("root ::= [a-z]+")
+
+    # Equal instances must hash equally
+    assert hash(cfg1) == hash(cfg2)
+    assert hash(cfg1) != hash(cfg3)
+
+    # Usable in a set
+    assert len({cfg1, cfg2, cfg3}) == 2
+
+    # Usable as dict key
+    d = {cfg1: "digits"}
+    assert d[cfg2] == "digits"
+
+
 def test_dsl_python_types_to_terms():
     with pytest.raises(RecursionError):
         python_types_to_terms(None, 11)
