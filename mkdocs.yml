@@ -134,6 +134,7 @@ nav:
                     - Anthropic: features/models/anthropic.md
                     - Dottxt: features/models/dottxt.md
                     - Gemini: features/models/gemini.md
+                    - Inference.net: features/models/inference_net.md
                     - Llamacpp: features/models/llamacpp.md
                     - LM Studio: features/models/lmstudio.md
                     - Mlx-lm: features/models/mlxlm.md
