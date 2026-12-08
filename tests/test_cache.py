@@ -200,6 +200,48 @@ def test_cache_disabled_decorator(test_cache):
     assert mock.call_count == 2
 
 
+def test_cache_disabled_does_not_leak_to_concurrent_tasks(test_cache):
+    """cache_disabled() must not disable the cache for other concurrent tasks.
+
+    When coroutine A enters ``cache_disabled()`` and then awaits, the event
+    loop runs other coroutines.  Those coroutines must still see the cache as
+    enabled because they never opted into the disabled state themselves.
+
+    Before the fix, ``cache_disabled()`` mutated a module-level boolean, so
+    the disabled state leaked to every coroutine running concurrently.  The
+    fix uses a ``contextvars.ContextVar`` instead, which is scoped to the
+    current asyncio task.
+    """
+    import asyncio
+
+    from outlines.caching import _context_caching_disabled, cache_disabled
+
+    b_saw_disabled = []
+
+    async def run():
+        entered = asyncio.Event()
+        done = asyncio.Event()
+
+        async def task_a():
+            with cache_disabled():
+                entered.set()  # flag is now True in task_a's context
+                await done.wait()
+
+        async def task_b():
+            await entered.wait()
+            # task_a holds cache_disabled; we were never involved
+            b_saw_disabled.append(_context_caching_disabled.get())
+            done.set()
+
+        await asyncio.gather(task_a(), task_b())
+
+    asyncio.run(run())
+    assert b_saw_disabled == [False], (
+        "cache_disabled() must not leak its effect to concurrent tasks; "
+        f"task_b saw _context_caching_disabled={b_saw_disabled[0]!r}"
+    )
+
+
 @pytest.fixture
 def temp_cache_dir():
     import os
