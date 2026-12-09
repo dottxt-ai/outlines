@@ -23,6 +23,7 @@ from outlines.models.minimax import MINIMAX_BASE_URLS
     [
         (None, {}, "MiniMax-M3.1-Flash"),
         ("MiniMax-M3", {}, "MiniMax-M3"),
+        ("MiniMax-M4", {"reasoning_effort": "xhigh"}, "MiniMax-M4"),
         ("MiniMax-M2.7", {}, "MiniMax-M2.7"),
         ("custom-model", {}, "custom-model"),
         (None, {"model": "MiniMax-M2.7-highspeed"}, "MiniMax-M2.7-highspeed"),

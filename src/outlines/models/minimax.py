@@ -10,7 +10,7 @@ regional endpoints are available and share the same request format:
 The base URLs are exposed as :data:`MINIMAX_BASE_URLS` so callers can select a
 region when instantiating their ``openai`` client.
 
-The default text model is ``MiniMax-M3.1-Flash``; ``MiniMax-M3`` is also
+The default text model is ``MiniMax-M3.1-Flash``; ``MiniMax-M4`` and ``MiniMax-M3`` are also
 available. Explicit model names are passed through unchanged.
 ``MiniMaxTypeAdapter`` formats text, image and video inputs into the content
 parts expected by the OpenAI-compatible endpoint.
@@ -472,7 +472,7 @@ def from_minimax(
         is set to a MiniMax endpoint (see `MINIMAX_BASE_URLS`).
     model_name
         The model name, defaulting to `"MiniMax-M3.1-Flash"`. Use
-        `"MiniMax-M3"` to select M3. Explicit model names are passed through
+        `"MiniMax-M4"` or `"MiniMax-M3"` to select another model. Explicit model names are passed through
         unchanged, including saved legacy and custom IDs.
 
     Returns

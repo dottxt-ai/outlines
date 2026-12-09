@@ -38,7 +38,7 @@ model = outlines.from_minimax(
 )
 ```
 
-Use `MiniMax-M3.1-Flash` (the default) or `MiniMax-M3`. Flash has a 1,000,000-token context window and supports up to 524,288 output tokens. Explicit model names, including saved legacy and custom IDs, are passed through unchanged. A `model=` argument on a generation call overrides the constructor's model.
+Use `MiniMax-M3.1-Flash` (the default), `MiniMax-M4`, or `MiniMax-M3`. M4 supports a 1,000,000-token context window, up to 262,144 output tokens, and five reasoning effort levels (`low`, `medium`, `high`, `xhigh`, and `max`). Flash has a 1,000,000-token context window and supports up to 524,288 output tokens. Explicit model names, including saved legacy and custom IDs, are passed through unchanged. A `model=` argument on a generation call overrides the constructor's model.
 
 Flash uses adaptive thinking by default. You can pass `reasoning_effort="low"`, `"medium"`, `"high"`, `"xhigh"`, or `"max"` (the API default); `"none"` and disabled thinking are not supported for Flash. M3 accepts adaptive or disabled thinking and ignores reasoning effort. The adapter forwards explicit inference arguments without rewriting them. See the [MiniMax model documentation](https://platform.minimax.io/docs/guides/models-intro) for the current model contract.
 
