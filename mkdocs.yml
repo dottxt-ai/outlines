@@ -139,6 +139,7 @@ nav:
                     - Mlx-lm: features/models/mlxlm.md
                     - Ollama: features/models/ollama.md
                     - OpenAI: features/models/openai.md
+                    - Nodecode: features/models/nodecode.md
                     - OpenAI compatible API: features/models/openai_compatible.md
                     - OpenRouter: features/models/openrouter.md
                     - OrcaRouter: features/models/orcarouter.md
