@@ -571,6 +571,19 @@ def test_json_schema_hashable():
     d = {js1: "value"}
     assert d[js2] == "value"
 
+    # int/float and bool/int cross-type equality: 0 == 0.0 and 1 == True in Python,
+    # so equal JsonSchema objects must also hash equally (regression for #1996 review).
+    js_int = JsonSchema({"type": "integer", "minimum": 0})
+    js_float = JsonSchema({"type": "integer", "minimum": 0.0})
+    assert js_int == js_float
+    assert hash(js_int) == hash(js_float)
+    assert len({js_int, js_float}) == 1
+
+    js_bool = JsonSchema({"default": 1})
+    js_true = JsonSchema({"default": True})
+    assert js_bool == js_true
+    assert hash(js_bool) == hash(js_true)
+
 
 def test_cfg_hashable():
     """CFG instances must be hashable so they can be used in sets/dicts."""

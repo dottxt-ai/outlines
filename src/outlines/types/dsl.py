@@ -282,6 +282,21 @@ class CFG(Term):
         return cls(definition)
 
 
+def _make_hashable(obj):
+    """Convert a parsed JSON value into a hashable, frozen form.
+
+    Uses the same equality semantics as Python's ``==`` on the parsed
+    structure, so ``_make_hashable(0) == _make_hashable(0.0)`` (both
+    ``int`` and ``float`` ``0`` compare equal in Python and therefore
+    must hash identically).
+    """
+    if isinstance(obj, dict):
+        return frozenset((k, _make_hashable(v)) for k, v in obj.items())
+    if isinstance(obj, list):
+        return tuple(_make_hashable(v) for v in obj)
+    return obj
+
+
 class JsonSchema(Term):
     """Class representing a JSON schema.
 
@@ -465,10 +480,10 @@ class JsonSchema(Term):
 
     def __hash__(self):
         try:
-            normalised = json.dumps(json.loads(self.schema), sort_keys=True)
+            parsed = json.loads(self.schema)
         except json.JSONDecodeError:  # pragma: no cover
-            normalised = self.schema
-        return hash((normalised, self.whitespace_pattern))
+            return hash((self.schema, self.whitespace_pattern))
+        return hash((_make_hashable(parsed), self.whitespace_pattern))
 
     @classmethod
     def from_file(cls, path: str) -> "JsonSchema":
