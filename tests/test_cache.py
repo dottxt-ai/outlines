@@ -200,6 +200,76 @@ def test_cache_disabled_decorator(test_cache):
     assert mock.call_count == 2
 
 
+def test_cache_disabled_does_not_leak_to_concurrent_tasks(test_cache):
+    """cache_disabled() must not disable the cache for other concurrent tasks.
+
+    When coroutine A enters ``cache_disabled()`` and then awaits, the event
+    loop runs other coroutines.  Those coroutines must still see the cache as
+    enabled because they never opted into the disabled state themselves.
+
+    Before the fix, ``cache_disabled()`` mutated a module-level boolean, so
+    the disabled state leaked to every coroutine running concurrently.  The
+    fix uses a ``contextvars.ContextVar`` instead, which is scoped to the
+    current asyncio task.
+
+    This test calls an actual ``@cache()``-decorated async function from both
+    tasks and verifies that the disabling/caching behaviour is correct — not
+    just the raw ``ContextVar`` value.
+    """
+    import asyncio
+
+    from outlines.caching import cache_disabled
+
+    call_count = 0
+
+    @test_cache
+    async def expensive(x):
+        nonlocal call_count
+        call_count += 1
+        return x * 10
+
+    async def run():
+        nonlocal call_count
+
+        # Prime the cache so both tasks have a cache entry for x=1.
+        result = await expensive(1)
+        assert result == 10
+        assert call_count == 1
+
+        entered = asyncio.Event()
+        done = asyncio.Event()
+        task_b_result = {}
+
+        async def task_a():
+            """Runs inside cache_disabled — must recompute."""
+            with cache_disabled():
+                entered.set()
+                val = await expensive(1)
+                await done.wait()
+            return val
+
+        async def task_b():
+            """Never entered cache_disabled — must get the cached value."""
+            await entered.wait()
+            val = await expensive(1)
+            task_b_result["val"] = val
+            done.set()
+            return val
+
+        a_val, b_val = await asyncio.gather(task_a(), task_b())
+
+        # task_a recomputed (call_count went from 1 → 2)
+        assert a_val == 10
+        # task_b used the cache (call_count stayed at 2, not 3)
+        assert b_val == 10
+        assert call_count == 2, (
+            f"Expected 2 calls (1 initial + 1 from cache_disabled task_a), "
+            f"got {call_count}; task_b should have used the cache"
+        )
+
+    asyncio.run(run())
+
+
 @pytest.fixture
 def temp_cache_dir():
     import os
