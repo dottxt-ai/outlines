@@ -201,6 +201,16 @@ def cache_disabled():
     duration of the ``with`` block.  It is safe to use inside asyncio tasks:
     each task has its own copy of the flag, so entering this context in one
     task does not affect the cache behaviour of concurrently running tasks.
+
+    .. note::
+
+       Worker threads (``threading.Thread``, ``ThreadPoolExecutor``) do
+       **not** inherit the disabled state because Python's
+       ``contextvars.ContextVar`` is not automatically copied to new
+       threads.  If you need the cache disabled inside a thread spawned
+       from a ``cache_disabled()`` block, run the work via
+       ``contextvars.copy_context().run(fn, *args)`` so the thread
+       receives a snapshot of the caller's context.
     """
     token = _context_caching_disabled.set(True)
     try:
