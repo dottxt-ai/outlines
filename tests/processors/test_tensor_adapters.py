@@ -104,6 +104,12 @@ def test_tensor_adapter_squeeze(framework):
     result_3d = adapters[framework].squeeze(tensor_3d)
     assert result_3d.shape == (2, 3)
 
+    # non-unit axis 0 must remain unchanged
+    tensor_non_unit = create_tensor(framework, (2, 3))
+    result_non_unit = adapters[framework].squeeze(tensor_non_unit)
+    assert result_non_unit.shape == (2, 3)
+    assert compare_tensors(framework, result_non_unit, tensor_non_unit)
+
 
 @pytest.mark.parametrize("framework", frameworks)
 def test_tensor_adapter_to_list(framework):
@@ -280,3 +286,28 @@ def test_tensor_adapter_argsort_descending(framework):
         sorted_values = [tensor[i][idx] for idx in indices[i]]
         for j in range(len(sorted_values) - 1):
             assert sorted_values[j] >= sorted_values[j + 1]
+
+
+@pytest.mark.parametrize("framework", ["numpy", "torch"])
+def test_tensor_adapter_squeeze_zero_dim(framework):
+    scalar_tensor = torch.tensor(2.5) if framework == "torch" else np.array(2.5)
+    squeezed = adapters[framework].squeeze(scalar_tensor)
+    assert squeezed.shape == ()
+    assert adapters[framework].to_scalar(squeezed) == 2.5
+
+
+def test_numpy_tensor_adapter_argsort_descending_dtypes_and_ties():
+    adapter = adapters["numpy"]
+
+    u8 = np.array([[0, 1, 255], [255, 10, 20]], dtype=np.uint8)
+    assert adapter.argsort_descending(u8).tolist() == [[2, 1, 0], [0, 2, 1]]
+
+    i8 = np.array([[-128, 0, 127]], dtype=np.int8)
+    assert adapter.argsort_descending(i8).tolist() == [[2, 1, 0]]
+
+    i64_min = np.iinfo(np.int64).min
+    i64 = np.array([[i64_min, 0, 1]], dtype=np.int64)
+    assert adapter.argsort_descending(i64).tolist() == [[2, 1, 0]]
+
+    bool_arr = np.array([[False, True, False, True]], dtype=bool)
+    assert adapter.argsort_descending(bool_arr).tolist() == [[1, 3, 0, 2]]
