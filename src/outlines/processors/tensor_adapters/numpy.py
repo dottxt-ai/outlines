@@ -18,7 +18,9 @@ class NumpyTensorAdapter(TensorAdapter):
         return self.numpy.expand_dims(tensor, axis=0)
 
     def squeeze(self, tensor):
-        return self.numpy.squeeze(tensor, axis=0)
+        if tensor.ndim > 0 and tensor.shape[0] == 1:
+            return self.numpy.squeeze(tensor, axis=0)
+        return tensor
 
     def to_list(self, tensor):
         return tensor.tolist()
@@ -45,4 +47,6 @@ class NumpyTensorAdapter(TensorAdapter):
         return self.numpy.where(mask, value, tensor)
 
     def argsort_descending(self, tensor):
-        return self.numpy.argsort(-tensor)
+        return (tensor.shape[-1] - 1) - self.numpy.argsort(
+            self.numpy.flip(tensor, axis=-1), axis=-1, kind="stable"
+        )[..., ::-1]
