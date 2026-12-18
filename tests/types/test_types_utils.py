@@ -1,6 +1,9 @@
 import datetime
+import json
 import pytest
 import sys
+import typing
+import typing_extensions
 from dataclasses import dataclass
 from enum import Enum
 if sys.version_info >= (3, 11):
@@ -301,6 +304,18 @@ def test_is_dataclass(
     assert not is_dataclass(sample_class)
     assert not is_dataclass(sample_typed_dict)
     assert not is_dataclass(sample_pydantic_model)
+
+
+@pytest.mark.parametrize("typed_dict_module", [typing, typing_extensions])
+def test_is_typed_dict_both_modules(typed_dict_module):
+    class Sample(typed_dict_module.TypedDict):
+        name: str
+
+    assert is_typed_dict(Sample)
+    assert not is_typed_dict(typed_dict_module.TypedDict)
+    if typed_dict_module is typing_extensions or sys.version_info >= (3, 12):
+        assert JsonSchema.is_json_schema(Sample)
+        assert json.loads(JsonSchema(Sample).schema)["required"] == ["name"]
 
 
 def test_is_typed_dict(

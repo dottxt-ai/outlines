@@ -3,7 +3,6 @@
 import dataclasses
 import datetime
 import inspect
-import sys
 import types
 import warnings
 from enum import Enum, EnumMeta
@@ -23,11 +22,7 @@ from typing import (
 
 from genson import SchemaBuilder
 from pydantic import BaseModel, create_model
-
-if sys.version_info >= (3, 12): # pragma: no cover
-    from typing import _TypedDictMeta  # type: ignore
-else: # pragma: no cover
-    from typing_extensions import _TypedDictMeta  # type: ignore
+from typing_extensions import is_typeddict
 
 
 # Type identification
@@ -126,7 +121,7 @@ def is_dataclass(value: Any) -> bool:
 
 
 def is_typed_dict(value: Any) -> bool:
-    return isinstance(value, _TypedDictMeta)
+    return is_typeddict(value)
 
 
 def is_pydantic_model(value):
