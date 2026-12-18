@@ -165,6 +165,31 @@ def test_dsl_init():
     with pytest.raises(ValueError, match="`min_count` must be a non-negative integer"):
         QuantifyBetween(string, -2, -1)
 
+    # Non-integer counts used to slip through and produce regexes such as
+    # (a){2.5} or (a){True}, which match the literal braces instead of
+    # repeating the term.
+    for bad_count in (2.5, 2.0, True, "2"):
+        with pytest.raises(
+            ValueError, match="`count` must be a non-negative integer"
+        ):
+            QuantifyExact(string, bad_count)
+        with pytest.raises(
+            ValueError, match="`min_count` must be a non-negative integer"
+        ):
+            QuantifyMinimum(string, bad_count)
+        with pytest.raises(
+            ValueError, match="`max_count` must be a non-negative integer"
+        ):
+            QuantifyMaximum(string, bad_count)
+        with pytest.raises(
+            ValueError, match="`min_count` must be a non-negative integer"
+        ):
+            QuantifyBetween(string, bad_count, 3)
+        with pytest.raises(
+            ValueError, match="`max_count` must be a non-negative integer"
+        ):
+            QuantifyBetween(string, 1, bad_count)
+
 
 def test_dsl_term_methods():
     a = String("a")
