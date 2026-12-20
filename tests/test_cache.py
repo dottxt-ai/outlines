@@ -1,3 +1,4 @@
+import asyncio
 import os
 import tempfile
 import unittest
@@ -76,6 +77,49 @@ def test_get_cache(test_cache):
 
     f(2)
     assert len(store) == store_size + 1
+
+
+def test_async_cache(test_cache):
+    calls = []
+
+    @test_cache
+    async def f(x):
+        calls.append(x)
+        return x
+
+    async def check():
+        assert await f(1) == 1
+        assert await f(1) == 1
+        assert await f(2) == 2
+
+    asyncio.run(check())
+    assert calls == [1, 2]
+
+
+def test_legacy_coroutine_cache(test_cache):
+    coroutine = getattr(asyncio, "coroutine", None)
+    if coroutine is None:
+        pytest.skip("asyncio.coroutine was removed in Python 3.11")
+
+    calls = []
+
+    with pytest.warns(DeprecationWarning, match="@coroutine"):
+        @coroutine
+        def f(x):
+            yield from asyncio.sleep(0)
+            calls.append(x)
+            return x
+
+    cached = test_cache(f)
+    assert asyncio.iscoroutinefunction(cached)
+
+    async def check():
+        assert await cached(1) == 1
+        assert await cached(1) == 1
+        assert await cached(2) == 2
+
+    asyncio.run(check())
+    assert calls == [1, 2]
 
 
 def test_disable_cache(test_cache):
