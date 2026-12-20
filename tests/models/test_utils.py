@@ -112,3 +112,52 @@ def test_set_additional_properties_false_json_schema_string_value_object():
     }
     assert modified_schema == target_schema
     assert "additionalProperties" not in modified_schema["properties"]["kind"]
+
+
+def test_set_additional_properties_false_json_schema_preserves_data_keywords():
+    # Literal JSON objects inside data keywords (`default`, `const`, `enum`,
+    # `examples`) may happen to have `"type": "object"`, and must not be
+    # mutated with `"additionalProperties": False`.
+    schema = {
+        "type": "object",
+        "properties": {
+            "payload": {
+                "type": "object",
+                "default": {"type": "object"},
+                "examples": [{"type": "object", "nested": {"type": "object"}}],
+            },
+            "fixed": {"const": {"type": "object"}},
+            "choices": {"enum": [{"type": "object"}, {"type": ["object", "null"]}]},
+        },
+        "$defs": {
+            "Item": {
+                "type": "object",
+                "properties": {"id": {"type": "integer"}},
+            }
+        },
+        "anyOf": [
+            {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {"tag": {"type": "string"}},
+                },
+            }
+        ],
+    }
+
+    modified_schema = set_additional_properties_false_json_schema(schema)
+
+    assert modified_schema["additionalProperties"] is False
+    assert modified_schema["properties"]["payload"]["additionalProperties"] is False
+    assert modified_schema["$defs"]["Item"]["additionalProperties"] is False
+    assert modified_schema["anyOf"][0]["items"]["additionalProperties"] is False
+    assert modified_schema["properties"]["payload"]["default"] == {"type": "object"}
+    assert modified_schema["properties"]["payload"]["examples"] == [
+        {"type": "object", "nested": {"type": "object"}}
+    ]
+    assert modified_schema["properties"]["fixed"]["const"] == {"type": "object"}
+    assert modified_schema["properties"]["choices"]["enum"] == [
+        {"type": "object"},
+        {"type": ["object", "null"]},
+    ]
