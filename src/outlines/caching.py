@@ -3,13 +3,19 @@
 import asyncio
 import contextlib
 import functools
+import inspect
 import os
+import sys
 import tempfile
 from typing import Callable, Optional
 
 import cloudpickle
 from diskcache import Cache, Disk
 from diskcache.core import ENOVAL, UNKNOWN, args_to_key, full_name
+
+# Keep asyncio's legacy coroutine detection through 3.13. Its public
+# predicate is deprecated as of 3.14.
+_is_coroutine = (inspect if sys.version_info >= (3, 14) else asyncio).iscoroutinefunction
 
 _caching_enabled = True
 
@@ -110,7 +116,7 @@ def cache(expire: Optional[float] = None, typed=False, ignore=()):
 
         base = (full_name(cached_function),)
 
-        if asyncio.iscoroutinefunction(cached_function):  # pragma: no cover
+        if _is_coroutine(cached_function):  # pragma: no cover
 
             async def wrapper(*args, **kwargs):
                 if not _caching_enabled:
