@@ -392,6 +392,33 @@ def test_get_fn_signature():
     function_with_annotations_signature = "x: int, y: str"
     assert get_fn_signature(function_with_annotations) == function_with_annotations_signature
 
+    def fn_with_tuple_default(name: str, aliases: tuple = ("a", "b")) -> str:
+        return name
+
+    assert get_fn_signature(fn_with_tuple_default) == 'name: str, aliases: tuple = ("a", "b")'
+
+    def fn_with_paren_in_string(text: str, suffix: str = ")") -> str:
+        return text + suffix
+
+    assert get_fn_signature(fn_with_paren_in_string) == 'text: str, suffix: str = ")"'
+
+    def dummy_decorator(*args, **kwargs):
+        def wrapper(fn):
+            return fn
+
+        return wrapper
+
+    @dummy_decorator("an argument")
+    def decorated_fn(x: int) -> int:
+        return x
+
+    assert get_fn_signature(decorated_fn) == "x: int"
+
+    def no_args_fn():
+        return len("abc")
+
+    assert get_fn_signature(no_args_fn) == ""
+
 
 def test_get_schema():
     with pytest.raises(NotImplementedError):
