@@ -2,10 +2,12 @@
 
 import functools
 import inspect
+import io
 import json
 import os
 import re
 import textwrap
+import tokenize
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, Optional, Type, cast
@@ -260,13 +262,51 @@ def get_fn_signature(fn: Callable):
         raise TypeError("The `source` filter only applies to callables.")
 
     source = textwrap.dedent(inspect.getsource(fn))
-    re_search = re.search(re.compile(r"\(([^)]+)\)"), source)
-    if re_search is None:  # pragma: no cover
-        signature = ""
-    else:
-        signature = re_search.group(1)
+    tokens = tokenize.generate_tokens(io.StringIO(source).readline)
 
-    return signature
+    found_def = False
+    bracket_depth = 0
+    paren_depth = 0
+    start_pos: tuple[int, int] | None = None
+    end_pos: tuple[int, int] | None = None
+
+    for tok in tokens:
+        if not found_def:
+            if tok.type == tokenize.NAME and tok.string == "def":
+                found_def = True
+            continue
+
+        if start_pos is None:
+            if tok.type == tokenize.OP:
+                if tok.string == "[":
+                    bracket_depth += 1
+                elif tok.string == "]":
+                    bracket_depth -= 1
+                elif tok.string == "(" and bracket_depth == 0:
+                    start_pos = tok.end
+                    paren_depth = 1
+            continue
+
+        if tok.type == tokenize.OP:
+            if tok.string == "(":
+                paren_depth += 1
+            elif tok.string == ")":
+                paren_depth -= 1
+                if paren_depth == 0:
+                    end_pos = tok.start
+                    break
+
+    if start_pos is None or end_pos is None:  # pragma: no cover
+        return ""
+
+    lines = source.splitlines(keepends=True)
+    offsets = [0]
+    for line in lines:
+        offsets.append(offsets[-1] + len(line))
+
+    start_idx = offsets[start_pos[0] - 1] + start_pos[1]
+    end_idx = offsets[end_pos[0] - 1] + end_pos[1]
+    return source[start_idx:end_idx]
 
 
 @functools.singledispatch
