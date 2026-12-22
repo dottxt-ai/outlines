@@ -450,3 +450,29 @@ def test_get_schema_from_enum(sample_complex_enum, sample_empty_enum):
     # in case of an empty enum because the function member is not registered as callable
     with pytest.raises(ValueError):
         get_schema_from_enum(sample_empty_enum)
+
+
+def test_enum_schema_respects_partial_bindings():
+    def scale(factor: int, value: int, offset: int) -> int:
+        return factor * value + offset
+
+    class Operations(Enum):
+        double = member(partial(scale, 2, offset=0))
+
+    schema = get_schema_from_enum(Operations)["oneOf"][0]
+    assert schema["title"] == "scale"
+    assert "factor" not in schema["properties"]
+    assert schema["required"] == ["value"]
+    assert schema["properties"]["offset"]["default"] == 0
+
+
+@pytest.mark.skipif(sys.version_info < (3, 11), reason="Requires enum.member")
+def test_enum_schema_accepts_function_member():
+    def double(value: int) -> int:
+        return value * 2
+
+    class Operations(Enum):
+        twice = member(double)
+
+    schema = get_schema_from_enum(Operations)
+    assert schema["oneOf"] == [get_schema_from_signature(double)]
