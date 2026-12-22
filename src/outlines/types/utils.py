@@ -7,6 +7,7 @@ import sys
 import types
 import warnings
 from enum import Enum, EnumMeta
+from functools import partial
 from typing import (
     Annotated,
     Any,
@@ -206,7 +207,11 @@ def get_schema_from_signature(fn: Callable) -> dict:
             arguments[name] = (arg.annotation, arg.default)
 
     try:
-        fn_name = fn.__name__
+        # Inspect the partial itself above, but keep the wrapped function's title.
+        if isinstance(fn, partial) and not hasattr(fn, "__name__"):
+            fn_name = fn.func.__name__
+        else:
+            fn_name = fn.__name__
     except Exception as e:
         fn_name = "Arguments"
         warnings.warn(
@@ -224,7 +229,7 @@ def get_schema_from_enum(myenum: type[Enum]) -> dict:
             f"Your enum class {myenum.__name__} has 0 members. If you are working with an enum of functions, do not forget to register them as callable (using `partial` for instance)"
         )
     choices = [
-        get_schema_from_signature(elt.value.func)
+        get_schema_from_signature(elt.value)
         if callable(elt.value)
         else {"const": elt.value}
         for elt in myenum
