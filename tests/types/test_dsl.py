@@ -2,7 +2,6 @@ import datetime
 import json
 import re as _re
 import sys
-import tempfile
 from dataclasses import dataclass
 from enum import Enum
 from typing import (
@@ -499,22 +498,19 @@ def test_json_schema():
     assert not schema == "a"
 
 
-def test_dsl_cfg_from_file():
+def test_dsl_cfg_from_file(tmp_path):
     grammar_content = """
     ?start: expression
     ?expression: term (("+" | "-") term)*
     ?term: factor (("*" | "/") factor)*
     ?factor: NUMBER
     """
-    with tempfile.NamedTemporaryFile(mode='w', suffix='.txt', delete=True) as temp_file:
-        temp_file.write(grammar_content)
-        temp_file.flush()
-        temp_file_path = temp_file.name
-        cfg = CFG.from_file(temp_file_path)
-        assert cfg == CFG(grammar_content)
+    path = tmp_path / "grammar.txt"
+    path.write_text(grammar_content, encoding="utf-8")
+    assert CFG.from_file(str(path)) == CFG(grammar_content)
 
 
-def test_dsl_json_schema_from_file():
+def test_dsl_json_schema_from_file(tmp_path):
     schema_content = """
     {
         "type": "object",
@@ -525,12 +521,9 @@ def test_dsl_json_schema_from_file():
         }
     }
     """
-    with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=True) as temp_file:
-        temp_file.write(schema_content)
-        temp_file.flush()
-        temp_file_path = temp_file.name
-        schema = JsonSchema.from_file(temp_file_path)
-        assert schema == JsonSchema(schema_content)
+    path = tmp_path / "schema.json"
+    path.write_text(schema_content, encoding="utf-8")
+    assert JsonSchema.from_file(str(path)) == JsonSchema(schema_content)
 
 
 def test_json_schema_equality_includes_whitespace_pattern():
