@@ -581,7 +581,7 @@ class QuantifyExact(Term):
     count: int
 
     def __post_init__(self):
-        if self.count < 0:
+        if isinstance(self.count, bool) or not isinstance(self.count, int) or self.count < 0:
             raise ValueError("QuantifyExact: `count` must be a non-negative integer.")
 
     def _display_node(self) -> str:
@@ -600,7 +600,11 @@ class QuantifyMinimum(Term):
     min_count: int
 
     def __post_init__(self):
-        if self.min_count < 0:
+        if (
+            isinstance(self.min_count, bool)
+            or not isinstance(self.min_count, int)
+            or self.min_count < 0
+        ):
             raise ValueError(
                 "QuantifyMinimum: `min_count` must be a non-negative integer."
             )
@@ -623,7 +627,11 @@ class QuantifyMaximum(Term):
     max_count: int
 
     def __post_init__(self):
-        if self.max_count < 0:
+        if (
+            isinstance(self.max_count, bool)
+            or not isinstance(self.max_count, int)
+            or self.max_count < 0
+        ):
             raise ValueError(
                 "QuantifyMaximum: `max_count` must be a non-negative integer."
             )
@@ -647,9 +655,21 @@ class QuantifyBetween(Term):
     max_count: int
 
     def __post_init__(self):
-        if self.min_count < 0:
+        if (
+            isinstance(self.min_count, bool)
+            or not isinstance(self.min_count, int)
+            or self.min_count < 0
+        ):
             raise ValueError(
                 "QuantifyBetween: `min_count` must be a non-negative integer."
+            )
+        if (
+            isinstance(self.max_count, bool)
+            or not isinstance(self.max_count, int)
+            or self.max_count < 0
+        ):
+            raise ValueError(
+                "QuantifyBetween: `max_count` must be a non-negative integer."
             )
         if self.min_count > self.max_count:
             raise ValueError(
