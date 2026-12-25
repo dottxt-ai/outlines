@@ -74,6 +74,8 @@ class Template:
             The rendered template as a Python string.
 
         """
+        if args:
+            raise TypeError("Template values must be passed by name.")
         return self.template.render(**kwargs)
 
     @classmethod
