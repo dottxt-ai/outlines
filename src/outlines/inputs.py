@@ -112,6 +112,8 @@ class Chat:
     def __post_init__(self):
         if self.messages is None:
             self.messages = []
+        else:
+            self.messages = list(self.messages)
 
     def append(self, message: Dict[str, Any]):
         """Add a message to the chat.
