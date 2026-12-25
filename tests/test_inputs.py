@@ -91,6 +91,23 @@ def test_chat_initialization():
     assert repr(chat) == "Chat(messages=[{'role': 'system', 'content': 'You are a helpful assistant.'}, {'role': 'user', 'content': 'Hello!'}, {'role': 'assistant', 'content': 'Hi there!'}])"
 
 
+def test_chat_copies_messages_list():
+    messages = [{"role": "user", "content": "Hello"}]
+    chat = Chat(messages=messages)
+
+    messages.append({"role": "assistant", "content": "Hi"})
+    chat.add_user_message("How are you?")
+
+    assert messages == [
+        {"role": "user", "content": "Hello"},
+        {"role": "assistant", "content": "Hi"},
+    ]
+    assert chat.messages == [
+        {"role": "user", "content": "Hello"},
+        {"role": "user", "content": "How are you?"},
+    ]
+
+
 def test_chat_append():
     chat = Chat(messages=[])
     message = {"role": "user", "content": "Hello"}
