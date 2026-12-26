@@ -81,6 +81,10 @@ book = BookRecommendation.model_validate_json(result)
 print(f"{book.title} by {book.author} ({book.year})")
 ```
 
+!!! warning
+
+    Give the generator a prompt when the model uses a Llama tokenizer. Such a tokenizer drops the space of the first token: `▁https` at the start of a text gives `https`. Outlines always counts that space, so without a prompt it refuses the token where `https` is expected.
+
 ## Parameters
 
 - `model`: The language model to use for generation
