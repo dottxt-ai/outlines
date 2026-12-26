@@ -81,14 +81,9 @@ book = BookRecommendation.model_validate_json(result)
 print(f"{book.title} by {book.author} ({book.year})")
 ```
 
-!!! warning "Structured generation without a prompt"
+!!! warning
 
-    Llama/SentencePiece-based tokenizers treat leading spaces specially. When
-    structured generation starts from an empty prompt, Outlines decodes tokens
-    strictly, so a token that normally represents a leading-space word (e.g.
-    `" https"`) can be rejected even though the same token is valid after a
-    prompt. Provide a prompt when using structured generation with these
-    tokenizers to avoid spuriously invalid outputs.
+    Give the generator a prompt when the model uses a Llama tokenizer. Such a tokenizer drops the space of the first token: `▁https` at the start of a text gives `https`. Outlines always counts that space, so without a prompt it refuses the token where `https` is expected.
 
 ## Parameters
 
