@@ -275,10 +275,11 @@ def _provider_exception_map(provider: str) -> dict[type, type[APIError]]:
             anthropic.ConflictError: BadRequestError,
             anthropic_exc.RequestTooLargeError: BadRequestError,
             anthropic.UnprocessableEntityError: BadRequestError,
-            anthropic.InternalServerError: ServerError,
+            # Specific 5xx subclasses inherit from InternalServerError, so they must come first
+            anthropic_exc.DeadlineExceededError: APITimeoutError,
             anthropic_exc.ServiceUnavailableError: ServerError,
             anthropic_exc.OverloadedError: ServerError,
-            anthropic_exc.DeadlineExceededError: APITimeoutError,
+            anthropic.InternalServerError: ServerError,
             anthropic.APITimeoutError: APITimeoutError,
             anthropic.APIConnectionError: APIConnectionError,
             anthropic.APIResponseValidationError: ProviderResponseError,

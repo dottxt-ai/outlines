@@ -492,6 +492,19 @@ class TestExceptionMapAnthropic:
         import anthropic._exceptions as anthropic_exc
         _check_mapping(anthropic_exc.DeadlineExceededError, "anthropic", APITimeoutError)
 
+    def test_deadline_exceeded_instance_is_timeout(self):
+        import httpx
+        import anthropic._exceptions as anthropic_exc
+
+        request = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+        response = httpx.Response(504, request=request)
+        exc = anthropic_exc.DeadlineExceededError("gateway timeout", response=response, body=None)
+        result = normalize_provider_exception(exc, "anthropic")
+        assert isinstance(result, APITimeoutError)
+        assert result.provider == "anthropic"
+        assert result.status_code == 504
+        assert result.original_exception is exc
+
     def test_timeout(self):
         import anthropic
         _check_mapping(anthropic.APITimeoutError, "anthropic", APITimeoutError)
@@ -927,3 +940,17 @@ class TestNormalizeProviderErrors:
 
         assert [chunk async for chunk in stream()] == ["one", "two"]
         assert events == ["entered", "after-one", "after-two", "exited"]
+
+
+@pytest.mark.parametrize(
+    "provider",
+    ["openai", "anthropic", "mistral", "gemini", "ollama", "tgi", "dottxt"],
+)
+def test_exception_map_most_specific_first(provider):
+    """Subclasses must precede superclasses so isinstance() never shadows them."""
+    classes = list(_build_exception_map(provider).keys())
+    for i, earlier in enumerate(classes):
+        for later in classes[i + 1 :]:
+            assert not issubclass(later, earlier), (
+                f"{provider}: {earlier.__name__} shadows subclass {later.__name__}"
+            )
