@@ -283,12 +283,17 @@ class OutlinesCoreBackend(BaseBackend):
         """
         formatted_vocab: Dict[str, List[int]] = {}
         for token, token_id in vocab.items():
+            # The EOS token is passed to Vocabulary separately by id, so
+            # exclude it here by id. Excluding it by its decoded string
+            # would also drop unrelated tokens that decode to the same
+            # string, and would keep the EOS id if it decodes to a
+            # different string than `eos_token`.
+            if token_id == eos_token_id:
+                continue
             # This step is necessary to transform special tokens into their
             # string representation, in particular for spacing. We need those
             # string representations as outlines core first builds an FSM from
             # the regex provided that only contains regular strings.
             token_as_str = token_to_str(token)
             formatted_vocab.setdefault(token_as_str, []).append(token_id)
-        eos_token_as_str = token_to_str(eos_token)
-        formatted_vocab.pop(eos_token_as_str, None)
         return Vocabulary(eos_token_id, formatted_vocab)
