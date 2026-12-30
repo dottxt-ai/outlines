@@ -144,8 +144,9 @@ def test_create_vocabulary_preserves_duplicate_token_ids():
         token_to_str=token_to_str,
     )
 
-    # 4 original IDs - 1 popped (hello) + 1 EOS added by Vocabulary = 4
-    assert len(vocabulary) == 4
+    # All 4 original IDs are kept ("hello" is not the EOS id, even though
+    # it matches the EOS token string) + 1 EOS added by Vocabulary = 5
+    assert len(vocabulary) == 5
 
 
 models = [
@@ -279,6 +280,40 @@ def test_create_vocabulary_duplicate_decoded_strings():
     assert captured["hi"] == [3]
     assert len(captured) == 2
     assert sum(len(ids) for ids in captured.values()) == 3
+
+
+def test_create_vocabulary_excludes_only_eos_token_id():
+    """Only the EOS id is excluded from the formatted vocabulary.
+
+    A non-EOS token that decodes to the same string as the EOS token must
+    stay in the vocabulary, and the EOS id must not leak back in when it
+    decodes to a different string than `eos_token`.
+    """
+    vocab = {
+        "eos-piece": 0,
+        "hello": 1,
+        "eos-alt": 2,
+        "world": 3,
+    }
+
+    def token_to_str(token):
+        return "<eos>" if token == "eos-alt" else token
+
+    captured = {}
+
+    def mock_vocabulary(eos_id, fmt_vocab):
+        captured.update(fmt_vocab)
+        return Vocabulary(eos_id, fmt_vocab)
+
+    with patch(
+        "outlines.backends.outlines_core.Vocabulary",
+        side_effect=mock_vocabulary,
+    ):
+        OutlinesCoreBackend.create_outlines_core_vocabulary(
+            vocab, 0, "<eos>", token_to_str
+        )
+
+    assert captured == {"hello": [1], "<eos>": [2], "world": [3]}
 
 
 def test_json_schema_logits_processor_applies_whitespace_pattern():
