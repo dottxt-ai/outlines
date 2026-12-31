@@ -142,9 +142,6 @@ class GeminiTypeAdapter(ModelTypeAdapter):
                 "and a list of images."
             )
 
-        return {"contents": [prompt, *image_parts]}
-
-
     def _create_text_part(self, text: str) -> dict:
         """Create a text input part for a message."""
         return {
