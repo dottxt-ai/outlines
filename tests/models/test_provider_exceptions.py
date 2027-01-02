@@ -326,6 +326,42 @@ async def test_refusal_raises_generation_error_async(model_cls, provider):
     assert exc_info.value.provider == provider
 
 
+def _finish_reason_response(finish_reason):
+    return SimpleNamespace(
+        choices=[
+            SimpleNamespace(
+                finish_reason=finish_reason,
+                message=SimpleNamespace(content="partial", refusal=None),
+            )
+        ]
+    )
+
+
+@pytest.mark.parametrize("finish_reason", ["length", "content_filter"])
+def test_openai_finish_reason_raises_generation_error_sync(finish_reason):
+    client = _chat_completions(Mock(return_value=_finish_reason_response(finish_reason)))
+    model = OpenAI(client)
+
+    with pytest.raises(GenerationError) as exc_info:
+        model.generate("hello")
+
+    assert exc_info.value.provider == "openai"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("finish_reason", ["length", "content_filter"])
+async def test_openai_finish_reason_raises_generation_error_async(finish_reason):
+    client = _chat_completions(
+        AsyncMock(return_value=_finish_reason_response(finish_reason))
+    )
+    model = AsyncOpenAI(client)
+
+    with pytest.raises(GenerationError) as exc_info:
+        await model.generate("hello")
+
+    assert exc_info.value.provider == "openai"
+
+
 # ---------------------------------------------------------------------------
 # End-to-end: a real openai.BadRequestError flows through the wrapper and
 # surfaces as outlines.exceptions.BadRequestError.
