@@ -273,13 +273,26 @@ class OpenAI(Model):
                 **inference_kwargs,
             )
 
-        messages = [choice.message for choice in result.choices]
-        for message in messages:
-            if message.refusal is not None:
+        for choice in result.choices:
+            if choice.message.refusal is not None:
                 raise GenerationError(
-                    f"OpenAI refused to answer the request: {message.refusal}",
+                    f"OpenAI refused to answer the request: {choice.message.refusal}",
                     provider=PROVIDER,
                 )
+            finish_reason = getattr(choice, "finish_reason", None)
+            if finish_reason == "length":
+                raise GenerationError(
+                    "OpenAI stopped generating because the max token limit "
+                    "was reached; the output is truncated.",
+                    provider=PROVIDER,
+                )
+            if finish_reason == "content_filter":
+                raise GenerationError(
+                    "OpenAI stopped generating because the output was "
+                    "flagged by the content filter.",
+                    provider=PROVIDER,
+                )
+        messages = [choice.message for choice in result.choices]
 
         if len(messages) == 1:
             return messages[0].content
@@ -403,13 +416,26 @@ class AsyncOpenAI(AsyncModel):
                 **inference_kwargs,
             )
 
-        messages = [choice.message for choice in result.choices]
-        for message in messages:
-            if message.refusal is not None:
+        for choice in result.choices:
+            if choice.message.refusal is not None:
                 raise GenerationError(
-                    f"OpenAI refused to answer the request: {message.refusal}",
+                    f"OpenAI refused to answer the request: {choice.message.refusal}",
                     provider=PROVIDER,
                 )
+            finish_reason = getattr(choice, "finish_reason", None)
+            if finish_reason == "length":
+                raise GenerationError(
+                    "OpenAI stopped generating because the max token limit "
+                    "was reached; the output is truncated.",
+                    provider=PROVIDER,
+                )
+            if finish_reason == "content_filter":
+                raise GenerationError(
+                    "OpenAI stopped generating because the output was "
+                    "flagged by the content filter.",
+                    provider=PROVIDER,
+                )
+        messages = [choice.message for choice in result.choices]
 
         if len(messages) == 1:
             return messages[0].content
